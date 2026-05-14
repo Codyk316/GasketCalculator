@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gasket Quote Calculator — Polytech</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161f;
+    --surface2: #191d29;
+    --border: #252a3a;
+    --accent: #cc1a1a;
+    --accent-light: #e03030;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --input-bg: #0f1623;
+    --input-border: #cc1a1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "DM Sans", sans-serif; min-height: 100vh; }
+
+  .app-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .app-title { font-family: "Barlow Condensed", sans-serif; font-size: 20px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--text); }
+  .app-title span { color: var(--accent-light); }
+  .app-sub { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+  .layout { display: grid; grid-template-columns: 440px 1fr; min-height: calc(100vh - 53px); }
+  .calc-panel { background: var(--surface); border-right: 1px solid var(--border); padding: 20px; overflow-y: auto; }
+  .preview-panel { padding: 24px 28px; background: var(--bg); overflow-y: auto; }
+
+  .panel-heading { font-family: "Barlow Condensed", sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--accent-light); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .panel-heading::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  .sec { margin-bottom: 18px; }
+  .sec-label { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .field-grid { display: grid; gap: 8px; }
+  .fg2 { grid-template-columns: 1fr 1fr; }
+  .fg3 { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  .field input, .field select { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); padding: 7px 10px; font-family: "DM Mono", monospace; font-size: 13px; font-weight: 500; border-radius: 4px; outline: none; transition: border-color 0.2s; width: 100%; }
+  .field select { cursor: pointer; }
+  .field input:focus, .field select:focus { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(204,26,26,0.15); }
+  .field select option { background: var(--surface2); }
+  .field select optgroup { background: var(--surface); color: var(--muted); font-style: normal; }
+
+  .mat-info { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 5px; font-family: "DM Mono", monospace; font-size: 10px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 5px 10px; }
+  .mat-info span { color: var(--green); }
+
+  .slider-wrap { display: flex; align-items: center; gap: 10px; }
+  .slider-wrap input[type=range] { flex: 1; -webkit-appearance: none; height: 3px; background: var(--border); border-radius: 2px; outline: none; cursor: pointer; }
+  .slider-wrap input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--surface); }
+  .slider-val { font-family: "DM Mono", monospace; font-size: 12px; font-weight: 500; color: var(--amber); min-width: 36px; text-align: right; }
+
+  .layout-toggle { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tog-btn { font-family: "Barlow Condensed", sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; padding: 5px 14px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .tog-btn:hover { border-color: var(--muted); color: var(--text); }
+  .tog-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .canvas-wrap { background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 10px; text-align: center; }
+  canvas { border-radius: 3px; max-width: 100%; }
+  .canvas-note { font-family: "DM Mono", monospace; font-size: 9px; color: var(--muted); margin-top: 5px; letter-spacing: 0.5px; }
+
+  .cost-summary { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-bottom: 18px; }
+  .cost-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-family: "DM Mono", monospace; font-size: 11px; }
+  .cost-row .clabel { color: var(--muted); }
+  .cost-row .cval { color: var(--text); }
+  .cost-row.total { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 8px; }
+  .cost-row.total .clabel { font-size: 12px; color: var(--text); font-weight: 500; }
+  .cost-row.total .cval { font-size: 14px; color: var(--red); font-weight: 500; }
+  .cost-row.sellprice .cval { font-size: 16px; color: var(--green); font-weight: 500; }
+  .cost-row.sellprice .clabel { font-size: 13px; color: var(--green); font-weight: 500; }
+  .divider { height: 1px; background: var(--border); margin: 5px 0; }
+
+  .yield-badge { font-family: "DM Mono", monospace; font-size: 9px; color: var(--muted); text-align: center; margin-top: 6px; letter-spacing: 0.5px; }
+  .yield-badge strong { color: var(--amber); }
+
+  .generate-btn { width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none; font-family: "Barlow Condensed", sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 4px; cursor: pointer; transition: background 0.2s; margin-bottom: 6px; }
+  .generate-btn:hover { background: #a81515; }
+  .quote-actions { display: none; gap: 6px; margin-bottom: 6px; }
+  .print-btn, .copy-btn { flex: 1; padding: 9px; background: transparent; font-family: "Barlow Condensed", sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+  .print-btn { color: var(--muted); border: 1px solid var(--border); }
+  .print-btn:hover { color: var(--text); border-color: var(--muted); }
+  .copy-btn { color: var(--accent-light); border: 1px solid var(--accent); }
+  .copy-btn:hover { background: rgba(204,26,26,0.1); }
+  .traveler-btn { width: 100%; padding: 11px; background: transparent; color: var(--amber); border: 1px solid var(--amber); font-family: "Barlow Condensed", sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 4px; cursor: pointer; transition: all 0.2s; margin-bottom: 6px; }
+  .traveler-btn:hover { background: rgba(245,158,11,0.1); }
+
+  .preview-label { font-family: "Barlow Condensed", sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 400px; color: var(--muted); text-align: center; gap: 12px; }
+  .empty-icon { font-size: 48px; opacity: 0.2; }
+  .empty-text { font-family: "Barlow Condensed", sans-serif; letter-spacing: 2px; text-transform: uppercase; font-size: 14px; }
+
+  /* Quote document */
+  .quote-doc { max-width: 760px; background: #fff; color: #1a1a2e; border-radius: 8px; overflow: hidden; box-shadow: 0 12px 60px rgba(0,0,0,0.5); font-family: "DM Sans", sans-serif; }
+  .qdoc-header { background: #0f172a; padding: 22px 32px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .qdoc-company { font-family: "Barlow Condensed", sans-serif; font-size: 26px; font-weight: 700; letter-spacing: 4px; color: #fff; text-transform: uppercase; }
+  .qdoc-tagline { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 2px; color: #64748b; margin-top: 3px; text-transform: uppercase; }
+  .qdoc-meta { text-align: right; }
+  .qdoc-quote-label { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 2px; color: #64748b; text-transform: uppercase; }
+  .qdoc-quote-num { font-family: "DM Mono", monospace; font-size: 18px; font-weight: 500; color: #e03030; margin-top: 2px; }
+  .qdoc-date { font-family: "DM Mono", monospace; font-size: 10px; color: #64748b; margin-top: 3px; }
+  .qdoc-stripe { background: #cc1a1a; height: 4px; }
+  .qdoc-body { padding: 24px 32px; display: grid; gap: 20px; }
+  .qdoc-to-block { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+  .qdoc-to-label { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; }
+  .qdoc-to-name { font-family: "Barlow Condensed", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 1px; color: #0f172a; }
+  .qdoc-to-val { font-family: "DM Mono", monospace; font-size: 13px; color: #334155; margin-top: 3px; }
+  .qdoc-sec-header { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #94a3b8; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-bottom: 10px; }
+  .pricing-table { width: 100%; border-collapse: collapse; }
+  .pricing-table th { background: #0f172a; color: #94a3b8; font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 12px; text-align: left; }
+  .pricing-table td { font-family: "DM Mono", monospace; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  .pricing-table tr:last-child td { border-bottom: none; }
+  .pricing-table .price-cell { font-size: 14px; font-weight: 500; color: #0f172a; }
+  .row-alt td { background: #f8fafc; }
+  .row-main td { background: #fef9f9; }
+  .qdoc-total-box { background: #0f172a; border-radius: 6px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+  .total-label { font-family: "Barlow Condensed", sans-serif; font-size: 15px; letter-spacing: 3px; text-transform: uppercase; color: #94a3b8; }
+  .total-amount { font-family: "DM Mono", monospace; font-size: 30px; font-weight: 500; color: #10b981; }
+  .total-per { font-family: "DM Mono", monospace; font-size: 10px; color: #64748b; margin-top: 2px; text-align: right; }
+  .qdoc-notes-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; }
+  .qdoc-notes-label { font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #94a3b8; margin-bottom: 5px; }
+  .qdoc-notes-text { font-family: "DM Sans", sans-serif; font-size: 13px; color: #334155; line-height: 1.6; }
+  .qdoc-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
+  .qdoc-footer-text { font-family: "DM Mono", monospace; font-size: 9px; color: #94a3b8; letter-spacing: 1px; }
+  .qdoc-sig-block { display: flex; gap: 28px; }
+  .sig-item { text-align: center; }
+  .sig-line { width: 110px; border-bottom: 1px solid #94a3b8; height: 22px; margin-bottom: 3px; }
+  .sig-label { font-family: "DM Mono", monospace; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; }
+
+  /* Printing handled via dedicated popup windows */
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <div class="app-title">Gasket <span>Quote</span> Calculator</div>
+  </div>
+  <div class="app-sub">Circular Yield · Sheet Material · Polytech Materials</div>
+</div>
+
+<div class="layout">
+
+  <!-- ══ LEFT PANEL ══ -->
+  <div class="calc-panel">
+
+    <div class="panel-heading">Material Selection</div>
+    <div class="sec">
+      <div class="sec-label">Material — Grade &amp; Thickness</div>
+      <div class="field">
+        <label>Select material</label>
+        <select id="matSel" onchange="onMatChange()">
+          <optgroup label="── Polytech Cork / Buna ──">
+            <option value="cork_buna_18">1/8&quot; Cork Buna 6210</option>
+            <option value="cork_buna_116">1/16&quot; Cork Buna 6210</option>
+          </optgroup>
+          <optgroup label="── Polytech Green NA6000 ──">
+            <option value="grn_116">1/16&quot; Green NA6000</option>
+            <option value="grn_332">3/32&quot; Green NA6000</option>
+            <option value="grn_18">1/8&quot; Green NA6000</option>
+          </optgroup>
+          <optgroup label="── Polytech BN6130 ──">
+            <option value="bn_116">1/16&quot; BN6130</option>
+            <option value="bn_18">1/8&quot; BN6130</option>
+          </optgroup>
+          <optgroup label="── Polytech EPDM 6140P ──">
+            <option value="epdm_116">1/16&quot; EPDM 6140P</option>
+            <option value="epdm_18">1/8&quot; EPDM 6140P</option>
+          </optgroup>
+          <optgroup label="── Polytech Neoprene 6100 ──">
+            <option value="neo_116">1/16&quot; Neoprene 6100</option>
+            <option value="neo_18">1/8&quot; Neoprene 6100</option>
+          </optgroup>
+          <optgroup label="── Polytech Viton ──">
+            <option value="viton_6300">1/8&quot; Viton 6300</option>
+            <option value="viton_6330">1/8&quot; Viton 6330</option>
+          </optgroup>
+          <optgroup label="── Other Standard Materials ──">
+            <option value="custom_ptfe">PTFE / Teflon (custom)</option>
+            <option value="custom_graph">Graphite (custom)</option>
+            <option value="custom_sil">Silicone (custom)</option>
+            <option value="custom_cork">Cork Composite (custom)</option>
+            <option value="custom">Custom / Other</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="mat-info" id="matInfo">
+        Sheet: <span id="infoSize">42&quot; × 36&quot;</span> &nbsp;·&nbsp; Cost: <span id="infoCost">$48.00 / sheet</span> &nbsp;·&nbsp; Thickness: <span id="infoThick">1/8&quot;</span>
+      </div>
+      <div id="customFields" style="display:none; margin-top:10px;">
+        <div class="sec-label" style="margin-bottom:6px;">Custom sheet dimensions &amp; cost</div>
+        <div class="field-grid fg3">
+          <div class="field"><label>Width (in)</label><input type="number" id="custW" value="36" min="1" step="0.25" oninput="recalc()"></div>
+          <div class="field"><label>Height (in)</label><input type="number" id="custH" value="36" min="1" step="0.25" oninput="recalc()"></div>
+          <div class="field"><label>$/sheet</label><input type="number" id="custCost" value="0" min="0" step="0.01" oninput="recalc()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-heading">Gasket Dimensions</div>
+    <div class="sec">
+      <div class="field-grid fg3">
+        <div class="field"><label>OD (in)</label><input type="number" id="od" placeholder="Enter" min="0.1" step="0.0625" oninput="recalc()"></div>
+        <div class="field"><label>ID (in) 0=disc</label><input type="number" id="id_" placeholder="Enter" min="0" step="0.0625" oninput="recalc()"></div>
+        <div class="field"><label>Kerf (in)</label><input type="number" id="kerf" value="0.0625" min="0" step="0.0625" oninput="recalc()"></div>
+      </div>
+    </div>
+
+    <div class="panel-heading">Yield Preview</div>
+    <div class="sec">
+      <div class="layout-toggle">
+        <button class="tog-btn active" id="btnGrid" onclick="setLayout('grid')">Square Grid</button>
+        <button class="tog-btn" id="btnHex" onclick="setLayout('hex')">Hex Offset</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="viz" width="390" height="220"></canvas>
+        <p class="canvas-note" id="canvasNote">Select material and enter gasket dimensions</p>
+      </div>
+      <p class="yield-badge" id="yieldBadge"></p>
+    </div>
+
+    <div class="panel-heading">Calculated Yield</div>
+    <div class="cost-summary">
+      <div class="cost-row"><span class="clabel">Gaskets per sheet</span><span class="cval" id="s_perSheet">—</span></div>
+      <div class="cost-row"><span class="clabel">Layout pattern</span><span class="cval" id="s_layout">—</span></div>
+      <div class="cost-row"><span class="clabel">Material yield</span><span class="cval" id="s_yield">—</span></div>
+      <div class="cost-row"><span class="clabel">Sheets needed for qty</span><span class="cval" id="s_sheetsNeeded">—</span></div>
+      <div class="cost-row"><span class="clabel">Extra gaskets possible</span><span class="cval" id="s_extra">—</span></div>
+    </div>
+
+    <div class="panel-heading">Pricing</div>
+    <div class="sec">
+      <div class="field-grid fg2">
+        <div class="field"><label>Labour rate ($/hr)</label><input type="number" id="labour" value="25" min="0" step="1" oninput="recalc()"></div>
+        <div class="field"><label>Cut time / gasket (min)</label><input type="number" id="cutTime" value="2" min="0.5" step="0.5" oninput="recalc()"></div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label>Margin / markup — <span id="marginPctLabel" style="color:var(--amber);">30%</span></label>
+        <div class="slider-wrap" style="margin-top:4px;">
+          <input type="range" id="margin" min="0" max="150" value="30" step="1"
+            oninput="document.getElementById('marginPctLabel').textContent=this.value+'%';document.getElementById('marginValDisplay').textContent=this.value+'%';recalc()">
+          <span class="slider-val" id="marginValDisplay">30%</span>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label>Quote pricing tier — for customer document</label>
+        <select id="pricingTier" onchange="recalc()">
+          <option value="standard">Standard — full material cost, no plug credit</option>
+          <option value="competitive">Competitive — 45% plug-retain credit applied</option>
+        </select>
+      </div>
+      <div id="plugCreditNote" style="display:none; margin-top:5px; font-family:'DM Mono',monospace; font-size:9px; color:var(--amber); background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:5px 10px; letter-spacing:0.3px;">
+        &#9888; Plug credit: 45% of proportional plug material value returned. Industry standard for retained-plug operations.
+      </div>
+    </div>
+
+    <div class="cost-summary">
+      <div class="cost-row"><span class="clabel">Proportional material cost</span><span class="cval" id="s_matCost">—</span></div>
+      <div class="cost-row"><span class="clabel">Labour cost</span><span class="cval" id="s_labCost">—</span></div>
+      <div class="divider"></div>
+      <div class="cost-row" style="font-size:10px; padding-bottom:2px;"><span class="clabel" style="color:var(--text);">STANDARD PRICING</span></div>
+      <div class="cost-row"><span class="clabel">Subtotal (std)</span><span class="cval" id="s_subtotal_std">—</span></div>
+      <div class="cost-row"><span class="clabel">Margin</span><span class="cval" id="s_margAmt_std">—</span></div>
+      <div class="cost-row"><span class="clabel">Total (std)</span><span class="cval" id="s_total_std" style="color:var(--green);">—</span></div>
+      <div class="cost-row"><span class="clabel">Per gasket (std)</span><span class="cval" id="s_perGasket_std" style="color:var(--green);">—</span></div>
+      <div class="divider"></div>
+      <div class="cost-row" style="font-size:10px; padding-bottom:2px;"><span class="clabel" style="color:var(--amber);">COMPETITIVE — 45% PLUG CREDIT</span></div>
+      <div class="cost-row"><span class="clabel">Plug credit</span><span class="cval" id="s_plugCredit" style="color:var(--amber);">—</span></div>
+      <div class="cost-row"><span class="clabel">Subtotal (comp)</span><span class="cval" id="s_subtotal_comp">—</span></div>
+      <div class="cost-row"><span class="clabel">Margin</span><span class="cval" id="s_margAmt_comp">—</span></div>
+      <div class="cost-row sellprice"><span class="clabel">Total (comp)</span><span class="cval" id="s_total_comp">—</span></div>
+      <div class="cost-row"><span class="clabel">Per gasket (comp)</span><span class="cval" id="s_perGasket_comp" style="color:var(--green);">—</span></div>
+    </div>
+
+    <div class="panel-heading">Quote Information</div>
+    <div class="sec">
+      <div class="field-grid">
+        <div class="field-grid fg2">
+          <div class="field"><label>Customer name</label><input type="text" id="customer" placeholder="e.g. Acme Industries"></div>
+          <div class="field"><label>Quantity required</label><input type="number" id="qty" value="10" min="1" step="1" oninput="recalc()"></div>
+        </div>
+        <div class="field-grid fg2" style="margin-top:8px;">
+          <div class="field"><label>Lead time</label><input type="text" id="leadTime" placeholder="e.g. 2–3 weeks ARO"></div>
+          <div class="field"><label>Part number</label><input type="text" id="partNum" placeholder="e.g. GKT-001"></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Notes / terms</label><input type="text" id="notes" placeholder="e.g. Price valid 30 days, FOB shop"></div>
+      </div>
+    </div>
+
+    <button class="generate-btn" onclick="generateQuote()">&#9889; Generate Quote</button>
+    <button class="traveler-btn" onclick="generateTraveler()">&#128221; Job Traveler — Internal Cost Record</button>
+    <div class="quote-actions" id="quoteActions">
+      <button class="print-btn" onclick="printQuote()">&#128424; Print / PDF</button>
+      <button class="copy-btn" id="copyBtn" onclick="copyQuote()">&#8659; Copy Quote Text</button>
+    </div>
+
+  </div><!-- /calc-panel -->
+
+  <!-- ══ RIGHT PANEL ══ -->
+  <div class="preview-panel">
+    <div class="preview-label">Quote Preview — Customer-Facing Document</div>
+    <div id="quoteArea">
+      <div class="empty-state">
+        <div class="empty-icon">&#11041;</div>
+        <div class="empty-text">Fill in details and generate a quote</div>
+        <div style="font-size:11px;color:#475569;font-family:'DM Mono',monospace;margin-top:4px;">No cost or markup data will appear on the customer document</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  var layout = 'grid';
+
+  var MATERIALS = {
+    cork_buna_18:  { name:'1/8" Cork Buna 6210',   cost:48,    w:42, h:36, thick:'1/8"'  },
+    cork_buna_116: { name:'1/16" Cork Buna 6210',  cost:24,    w:42, h:36, thick:'1/16"' },
+    grn_116:       { name:'1/16" Green NA6000',     cost:39.71, w:60, h:60, thick:'1/16"' },
+    grn_332:       { name:'3/32" Green NA6000',     cost:61.41, w:60, h:60, thick:'3/32"' },
+    grn_18:        { name:'1/8" Green NA6000',      cost:83,    w:60, h:60, thick:'1/8"'  },
+    bn_116:        { name:'1/16" BN6130',           cost:9.24,  w:36, h:36, thick:'1/16"' },
+    bn_18:         { name:'1/8" BN6130',            cost:26.43, w:36, h:36, thick:'1/8"'  },
+    epdm_116:      { name:'1/16" EPDM 6140P',       cost:11.85, w:36, h:36, thick:'1/16"' },
+    epdm_18:       { name:'1/8" EPDM 6140P',        cost:23.73, w:36, h:36, thick:'1/8"'  },
+    neo_116:       { name:'1/16" Neoprene 6100',    cost:7.38,  w:36, h:36, thick:'1/16"' },
+    neo_18:        { name:'1/8" Neoprene 6100',     cost:14.74, w:36, h:36, thick:'1/8"'  },
+    viton_6300:    { name:'1/8" Viton 6300',        cost:202,   w:36, h:36, thick:'1/8"'  },
+    viton_6330:    { name:'1/8" Viton 6330',        cost:382,   w:36, h:36, thick:'1/8"'  }
+  };
+
+  function getMat() {
+    var sel = document.getElementById('matSel');
+    var key = sel.value;
+    if (MATERIALS[key]) return JSON.parse(JSON.stringify(MATERIALS[key]));
+    var txt = sel.options[sel.selectedIndex].text.replace(' (custom)','');
+    return {
+      name:  txt,
+      cost:  parseFloat(document.getElementById('custCost').value) || 0,
+      w:     parseFloat(document.getElementById('custW').value)    || 0,
+      h:     parseFloat(document.getElementById('custH').value)    || 0,
+      thick: ''
+    };
+  }
+
+  function onMatChange() {
+    var sel = document.getElementById('matSel');
+    var key = sel.value;
+    var isCustom = !MATERIALS[key];
+    document.getElementById('customFields').style.display = isCustom ? 'block' : 'none';
+    if (!isCustom) {
+      var m = MATERIALS[key];
+      document.getElementById('matInfo').style.display = '';
+      document.getElementById('infoSize').textContent  = m.w + '" \xd7 ' + m.h + '"';
+      document.getElementById('infoCost').textContent  = '$' + m.cost.toFixed(2) + ' / sheet';
+      document.getElementById('infoThick').textContent = m.thick;
+    } else {
+      document.getElementById('matInfo').style.display = 'none';
+    }
+    recalc();
+  }
+
+  function setLayout(l) {
+    layout = l;
+    document.getElementById('btnGrid').classList.toggle('active', l === 'grid');
+    document.getElementById('btnHex').classList.toggle('active',  l === 'hex');
+    recalc();
+  }
+
+  function calcGrid(sw, sh, od, kerf) {
+    var pitch = od + kerf;
+    var cols  = Math.floor((sw + kerf) / pitch);
+    var rows  = Math.floor((sh + kerf) / pitch);
+    return { cols: cols, rows: rows, count: cols * rows, pitch: pitch };
+  }
+
+  function calcHex(sw, sh, od, kerf) {
+    var pitch = od + kerf;
+    var rowH  = pitch * Math.sqrt(3) / 2;
+    var total = 0, rowData = [], y = od / 2, row = 0;
+    while (y + od / 2 <= sh + 0.001) {
+      var offset = (row % 2 === 0) ? 0 : pitch / 2;
+      var cols   = Math.floor((sw - offset + kerf) / pitch);
+      if (cols > 0) { total += cols; rowData.push({ y: y, cols: cols, offset: offset }); }
+      y += rowH; row++;
+    }
+    return { rowData: rowData, count: total, pitch: pitch, rowH: rowH };
+  }
+
+  function fmt$(n, d) { d = d || 2; return '$' + n.toFixed(d); }
+
+  function recalc() {
+    var mat    = getMat();
+    var sw     = mat.w;
+    var sh     = mat.h;
+    var od     = parseFloat(document.getElementById('od').value)      || 0;
+    var id_    = parseFloat(document.getElementById('id_').value)     || 0;
+    var kerf   = parseFloat(document.getElementById('kerf').value)    || 0;
+    var qty    = parseInt(document.getElementById('qty').value)       || 1;
+    var labRate= parseFloat(document.getElementById('labour').value)  || 0;
+    var cutMin = parseFloat(document.getElementById('cutTime').value) || 0;
+    var margPct= parseInt(document.getElementById('margin').value)    || 0;
+    var tier   = document.getElementById('pricingTier').value;
+
+    var ids = ['s_perSheet','s_layout','s_yield','s_sheetsNeeded','s_extra',
+               's_matCost','s_labCost',
+               's_subtotal_std','s_margAmt_std','s_total_std','s_perGasket_std',
+               's_plugCredit','s_subtotal_comp','s_margAmt_comp','s_total_comp','s_perGasket_comp'];
+
+    // Show/hide competitive note
+    document.getElementById('plugCreditNote').style.display = tier === 'competitive' ? 'block' : 'none';
+
+    if (!sw || !sh || !od || od > sw || od > sh) {
+      ids.forEach(function(id) { document.getElementById(id).textContent = '—'; });
+      document.getElementById('canvasNote').textContent = 'Enter valid material and gasket dimensions';
+      document.getElementById('yieldBadge').innerHTML = '';
+      clearCanvas();
+      return;
+    }
+
+    var grid = calcGrid(sw, sh, od, kerf);
+    var hex  = calcHex(sw, sh, od, kerf);
+
+    var perSheet, patternLabel;
+    if (layout === 'grid') {
+      perSheet     = grid.count;
+      patternLabel = grid.cols + ' cols \xd7 ' + grid.rows + ' rows';
+    } else {
+      perSheet     = hex.count;
+      patternLabel = hex.rowData.length + ' rows (hex offset)';
+    }
+
+    // Areas
+    var odArea     = Math.PI * (od/2) * (od/2);
+    var plugArea   = id_ > 0 ? Math.PI * (id_/2) * (id_/2) : 0;
+    var gasketArea = odArea - plugArea;
+    var sheetArea  = sw * sh;
+    var yieldPct   = sheetArea > 0 ? gasketArea * perSheet / sheetArea * 100 : 0;
+    var sheetsNeeded = perSheet > 0 ? Math.ceil(qty / perSheet) : 0;
+    var extra        = sheetsNeeded * perSheet - qty;
+
+    var gridYield = gasketArea * grid.count / sheetArea * 100;
+    var hexYield  = gasketArea * hex.count  / sheetArea * 100;
+
+    var yieldColor = yieldPct >= 75 ? 'var(--green)' : yieldPct >= 55 ? 'var(--amber)' : 'var(--red)';
+
+    document.getElementById('s_perSheet').textContent     = perSheet;
+    document.getElementById('s_layout').textContent       = patternLabel;
+    document.getElementById('s_yield').innerHTML          = '<span style="color:' + yieldColor + '">' + yieldPct.toFixed(1) + '%</span>';
+    document.getElementById('s_sheetsNeeded').textContent = sheetsNeeded + (sheetsNeeded === 1 ? ' sheet' : ' sheets');
+    document.getElementById('s_extra').textContent        = extra > 0 ? extra + ' gaskets' : 'None (exact fit)';
+
+    // ── Proportional material cost ──
+    // Charge only for the fraction of a sheet the qty actually consumes
+    var propMatCost = perSheet > 0 ? (qty / perSheet) * mat.cost : 0;
+    var labTotal    = qty * cutMin / 60 * labRate;
+
+    document.getElementById('s_matCost').textContent = fmt$(propMatCost) + '  (' + qty + ' \xf7 ' + perSheet + ' \xd7 ' + fmt$(mat.cost) + ')';
+    document.getElementById('s_labCost').textContent = fmt$(labTotal);
+
+    // ── Standard pricing ──
+    var subtotal_std  = propMatCost + labTotal;
+    var margAmt_std   = subtotal_std * margPct / 100;
+    var total_std     = subtotal_std + margAmt_std;
+    var perGasket_std = qty > 0 ? total_std / qty : 0;
+
+    document.getElementById('s_subtotal_std').textContent  = fmt$(subtotal_std);
+    document.getElementById('s_margAmt_std').textContent   = fmt$(margAmt_std) + '  (' + margPct + '%)';
+    document.getElementById('s_total_std').textContent     = fmt$(total_std);
+    document.getElementById('s_perGasket_std').textContent = fmt$(perGasket_std, 4) + ' / pc';
+
+    // ── Competitive pricing — 45% plug-retain credit ──
+    // Credit = proportional plug material value × 45%
+    var PLUG_CREDIT_RATE = 0.45;
+    var plugCredit = 0;
+    if (id_ > 0 && odArea > 0) {
+      plugCredit = (plugArea / odArea) * propMatCost * PLUG_CREDIT_RATE;
+    }
+    var subtotal_comp  = propMatCost - plugCredit + labTotal;
+    var margAmt_comp   = subtotal_comp * margPct / 100;
+    var total_comp     = subtotal_comp + margAmt_comp;
+    var perGasket_comp = qty > 0 ? total_comp / qty : 0;
+
+    document.getElementById('s_plugCredit').textContent     = id_ > 0 ? '-' + fmt$(plugCredit) + '  (45% of plug mat.)' : 'N/A — solid disc';
+    document.getElementById('s_subtotal_comp').textContent  = fmt$(subtotal_comp);
+    document.getElementById('s_margAmt_comp').textContent   = fmt$(margAmt_comp) + '  (' + margPct + '%)';
+    document.getElementById('s_total_comp').textContent     = fmt$(total_comp);
+    document.getElementById('s_perGasket_comp').textContent = fmt$(perGasket_comp, 4) + ' / pc';
+
+    // Active tier for quote
+    var total     = tier === 'competitive' ? total_comp     : total_std;
+    var perGasket = tier === 'competitive' ? perGasket_comp : perGasket_std;
+    var subtotal  = tier === 'competitive' ? subtotal_comp  : subtotal_std;
+    var margAmt   = tier === 'competitive' ? margAmt_comp   : margAmt_std;
+
+    var altCount = layout === 'grid' ? hex.count : grid.count;
+    var altYield = layout === 'grid' ? hexYield  : gridYield;
+    var altName  = layout === 'grid' ? 'Hex offset' : 'Square grid';
+    var diff     = altCount - perSheet;
+    var diffHTML = diff > 0
+      ? '<strong>+' + diff + '</strong> more gaskets with ' + altName + ' (' + altYield.toFixed(1) + '%)'
+      : diff < 0
+        ? altName + ' gives ' + Math.abs(diff) + ' fewer gaskets (' + altYield.toFixed(1) + '%)'
+        : altName + ' gives the same yield';
+
+    document.getElementById('yieldBadge').innerHTML = diffHTML;
+    document.getElementById('canvasNote').textContent =
+      'Sheet: ' + sw + '" \xd7 ' + sh + '" \xb7 OD: ' + od + '" \xb7 ' + perSheet + ' gaskets \xb7 ' + yieldPct.toFixed(1) + '% yield';
+
+    drawCanvas(sw, sh, od, id_, kerf,
+      layout === 'grid' ? grid : null,
+      layout === 'hex'  ? hex  : null);
+
+    window._calcData = {
+      mat:mat, od:od, id_:id_, kerf:kerf, qty:qty,
+      labRate:labRate, cutMin:cutMin, margPct:margPct, tier:tier,
+      perSheet:perSheet, sheetsNeeded:sheetsNeeded, yieldPct:yieldPct, extra:extra,
+      propMatCost:propMatCost, labTotal:labTotal, plugCredit:plugCredit,
+      subtotal_std:subtotal_std, margAmt_std:margAmt_std, total_std:total_std, perGasket_std:perGasket_std,
+      subtotal_comp:subtotal_comp, margAmt_comp:margAmt_comp, total_comp:total_comp, perGasket_comp:perGasket_comp,
+      subtotal:subtotal, margAmt:margAmt, total:total, perGasket:perGasket,
+      layout:layout
+    };
+  }
+
+  function clearCanvas() {
+    var canvas = document.getElementById('viz');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function drawCanvas(sw, sh, od, id_, kerf, gridLayout, hexLayout) {
+    var canvas = document.getElementById('viz');
+    var ctx    = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    var pad   = 14;
+    var scale = Math.min((W - pad*2) / sw, (H - pad*2) / sh);
+    var ox    = pad + (W - pad*2 - sw*scale) / 2;
+    var oy    = pad + (H - pad*2 - sh*scale) / 2;
+
+    ctx.fillStyle   = '#191d29';
+    ctx.strokeStyle = '#cc1a1a';
+    ctx.lineWidth   = 1;
+    ctx.fillRect(ox, oy, sw*scale, sh*scale);
+    ctx.strokeRect(ox, oy, sw*scale, sh*scale);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font      = '9px "DM Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(sw + '"', ox + sw*scale/2, oy - 4);
+    ctx.save();
+    ctx.translate(ox - 8, oy + sh*scale/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText(sh + '"', 0, 0);
+    ctx.restore();
+
+    var r  = od/2 * scale;
+    var ri = id_/2 * scale;
+
+    function drawGasket(cx, cy) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.fillStyle   = 'rgba(16,185,129,0.12)';
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth   = 1;
+      ctx.stroke();
+      if (id_ > 0 && ri > 1.5) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, ri, 0, Math.PI*2);
+        ctx.fillStyle   = '#191d29';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth   = 0.6;
+        ctx.stroke();
+      }
+    }
+
+    if (gridLayout) {
+      var cols = gridLayout.cols, rows = gridLayout.rows, pitch = gridLayout.pitch;
+      var xStart = od/2 + (sw - cols*pitch + kerf) / 2;
+      var yStart = od/2 + (sh - rows*pitch + kerf) / 2;
+      for (var row = 0; row < rows; row++)
+        for (var col = 0; col < cols; col++)
+          drawGasket(ox + (xStart + col*pitch)*scale, oy + (yStart + row*pitch)*scale);
+    } else if (hexLayout) {
+      for (var i = 0; i < hexLayout.rowData.length; i++) {
+        var rd = hexLayout.rowData[i];
+        var xS = od/2 + rd.offset;
+        for (var c = 0; c < rd.cols; c++)
+          drawGasket(ox + (xS + c*hexLayout.pitch)*scale, oy + rd.y*scale);
+      }
+    }
+  }
+
+  function generateQuote() {
+    var d = window._calcData;
+    if (!d || !d.mat.w || !d.od) {
+      alert('Please select a material and enter gasket dimensions first.');
+      return;
+    }
+
+    var customer = document.getElementById('customer').value  || 'Customer';
+    var leadTime = document.getElementById('leadTime').value  || '\u2014';
+    var partNum  = document.getElementById('partNum').value   || 'GKT';
+    var notes    = document.getElementById('notes').value;
+
+    var now       = new Date();
+    var qNum      = 'Q-' + now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + '-' + (Math.floor(Math.random()*9000)+1000);
+    var dateStr   = now.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    var validDate = new Date(now.getTime() + 30*24*60*60*1000).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    window._qNum = qNum;
+    window._qCustomer = customer;
+
+    var descStr = d.id_ > 0
+      ? d.od + '" OD \xd7 ' + d.id_ + '" ID'
+      : d.od + '" OD solid disc';
+
+    var tierLabel = d.tier === 'competitive' ? 'Competitive Pricing' : 'Standard Pricing';
+
+    document.getElementById('quoteArea').innerHTML =
+      '<div class="quote-doc-wrapper"><div class="quote-doc">' +
+      '<div class="qdoc-header">' +
+        '<div>' +
+          '<div class="qdoc-company">Polytech Solutions</div>' +
+          '<div class="qdoc-tagline">Industrial Gaskets &amp; Sealing Materials</div>' +
+        '</div>' +
+        '<div class="qdoc-meta">' +
+          '<div class="qdoc-quote-label">Quote Number</div>' +
+          '<div class="qdoc-quote-num">' + qNum + '</div>' +
+          '<div class="qdoc-date">Issued: ' + dateStr + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="qdoc-stripe"></div>' +
+      '<div class="qdoc-body">' +
+        '<div class="qdoc-to-block">' +
+          '<div>' +
+            '<div class="qdoc-to-label">Quoted To</div>' +
+            '<div class="qdoc-to-name">' + customer + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="qdoc-to-label">Lead Time</div>' +
+            '<div class="qdoc-to-val" style="font-size:15px;margin-top:4px;">' + leadTime + '</div>' +
+            '<div class="qdoc-to-label" style="margin-top:10px;">Quote Valid Until</div>' +
+            '<div class="qdoc-to-val">' + validDate + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="qdoc-sec-header">Pricing</div>' +
+          '<table class="pricing-table"><thead><tr>' +
+            '<th>Part No.</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th>' +
+          '</tr></thead><tbody><tr class="row-main">' +
+            '<td>' + partNum + '</td>' +
+            '<td>Gasket \u2014 ' + d.mat.name + ', ' + descStr + '</td>' +
+            '<td>' + d.qty.toLocaleString() + ' pcs</td>' +
+            '<td class="price-cell">$' + d.perGasket.toFixed(4) + '</td>' +
+            '<td class="price-cell">$' + d.total.toFixed(2) + '</td>' +
+          '</tr></tbody></table>' +
+        '</div>' +
+        '<div class="qdoc-total-box">' +
+          '<div>' +
+            '<div class="total-label">Total Quote Value</div>' +
+            '<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#475569;margin-top:3px;">1 line item \xb7 ' + d.qty.toLocaleString() + ' pcs \xb7 ' + tierLabel + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="total-amount">$' + d.total.toFixed(2) + '</div>' +
+            '<div class="total-per">USD \xb7 $' + d.perGasket.toFixed(4) + '/pc</div>' +
+          '</div>' +
+        '</div>' +
+        (notes ? '<div class="qdoc-notes-box"><div class="qdoc-notes-label">Notes &amp; Terms</div><div class="qdoc-notes-text">' + notes + '</div></div>' : '') +
+      '</div>' +
+      '<div class="qdoc-footer">' +
+        '<div class="qdoc-footer-text">Quote ' + qNum + ' \xb7 ' + dateStr + ' \xb7 Valid 30 days \xb7 Internal pricing data confidential</div>' +
+        '<div class="qdoc-sig-block">' +
+          '<div class="sig-item"><div class="sig-line"></div><div class="sig-label">Authorized By</div></div>' +
+          '<div class="sig-item"><div class="sig-line"></div><div class="sig-label">Customer Acceptance</div></div>' +
+        '</div>' +
+      '</div>' +
+      '</div></div>';
+
+    document.getElementById('quoteActions').style.display = 'flex';
+  }
+
+  function copyQuote() {
+    var d = window._calcData;
+    if (!d) return;
+    var customer = document.getElementById('customer').value || '\u2014';
+    var tierLabel = d.tier === 'competitive' ? 'Competitive (45% plug credit)' : 'Standard';
+    var lines = [
+      'GASKET QUOTATION \u2014 ' + (window._qNum || ''),
+      '='.repeat(40),
+      'Customer: ' + customer,
+      '',
+      'GASKET SPECIFICATIONS',
+      '  Material:    ' + d.mat.name,
+      '  OD:          ' + d.od + '"',
+      '  ID:          ' + (d.id_ > 0 ? d.id_ + '"' : 'Solid disc'),
+      '  Thickness:   ' + (d.mat.thick || '\u2014'),
+      '  Cut layout:  ' + (d.layout === 'grid' ? 'Square grid' : 'Hex offset'),
+      '  Sheet size:  ' + d.mat.w + '" \xd7 ' + d.mat.h + '"',
+      '  Yield:       ' + d.yieldPct.toFixed(1) + '%',
+      '  Per sheet:   ' + d.perSheet + ' gaskets',
+      '',
+      'PRICING (' + d.qty.toLocaleString() + ' pcs) \u2014 ' + tierLabel,
+      '  Prop. material: $' + d.propMatCost.toFixed(4),
+      '  Labour cost:    $' + d.labTotal.toFixed(2),
+      '  Margin (' + d.margPct + '%): $' + d.margAmt.toFixed(2),
+      '-'.repeat(32),
+      '  TOTAL:          $' + d.total.toFixed(2) + ' USD',
+      '  Per gasket:     $' + d.perGasket.toFixed(4),
+    ].join('\n');
+
+    navigator.clipboard.writeText(lines).then(function() {
+      var btn = document.getElementById('copyBtn');
+      btn.textContent = '\u2713 Copied!';
+      setTimeout(function() { btn.innerHTML = '&#8659; Copy Quote Text'; }, 1800);
+    });
+  }
+
+  function generateTraveler() {
+    var d = window._calcData;
+    if (!d || !d.mat || !d.mat.w || !d.od) {
+      alert('Please enter material and gasket dimensions first — the calculator needs to run before generating the Job Traveler.');
+      return;
+    }
+
+    var customer     = document.getElementById('customer').value || '—';
+    var leadTime     = document.getElementById('leadTime').value || '—';
+    var partNum      = document.getElementById('partNum').value  || 'GKT';
+    var notes        = document.getElementById('notes').value    || '';
+    var activeLayout = d.layout   || 'grid';
+    var labRate      = d.labRate  || 0;
+    var cutMin       = d.cutMin   || 0;
+    var margPct      = d.margPct  || 0;
+    var kerf         = d.kerf     || 0;
+
+    var now     = new Date();
+    var dateStr = now.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    var jNum    = 'JT-' + now.getFullYear()
+                + String(now.getMonth()+1).padStart(2,'0')
+                + String(now.getDate()).padStart(2,'0')
+                + '-' + (Math.floor(Math.random()*9000)+1000);
+
+    var canvasImg = document.getElementById('viz').toDataURL('image/png');
+
+    var altGrid  = calcGrid(d.mat.w, d.mat.h, d.od, kerf);
+    var altHex   = calcHex(d.mat.w, d.mat.h, d.od, kerf);
+    var altCount = activeLayout === 'grid' ? altHex.count : altGrid.count;
+    var altName  = activeLayout === 'grid' ? 'Hex offset' : 'Square grid';
+
+    var odArea     = Math.PI * (d.od/2) * (d.od/2);
+    var plugArea   = d.id_ > 0 ? Math.PI * (d.id_/2) * (d.id_/2) : 0;
+    var gasketArea = odArea - plugArea;
+    var sheetArea  = d.mat.w * d.mat.h;
+    var altYieldPct = sheetArea > 0 ? (gasketArea * altCount / sheetArea * 100).toFixed(1) : '0.0';
+    var altSheets   = altCount > 0 ? Math.ceil(d.qty / altCount) : 0;
+    var altExtra    = altSheets * altCount - d.qty;
+
+    var quoteTotal = d.tier === 'competitive' ? d.total_comp     : d.total_std;
+    var quotePer   = d.tier === 'competitive' ? d.perGasket_comp : d.perGasket_std;
+    var quoteLabel = d.tier === 'competitive' ? 'Competitive (45% plug credit)' : 'Standard';
+
+    var plugCreditLine = d.id_ > 0
+      ? '-$' + (d.plugCredit || 0).toFixed(4) + ' &nbsp;(45% of proportional plug mat. value)'
+      : 'N/A — solid disc';
+
+    var checksHTML = [
+      'Material pulled &amp; verified',
+      'Sheet dimensions confirmed',
+      'Tooling set to OD ' + d.od + '\"',
+      d.id_ > 0 ? 'ID punch set to ' + d.id_ + '\"' : 'Solid disc — no ID punch',
+      'Kerf set to ' + kerf + '\"',
+      'Cut layout: ' + (activeLayout === 'grid' ? 'Square grid' : 'Hex offset'),
+      'First article inspection',
+      'Qty counted &amp; verified (' + d.qty + ' pcs)',
+      'Packaging complete',
+      'QC sign-off'
+    ].map(function(item) {
+      return '<div class="t-check"><div class="t-check-box"></div>' + item + '</div>';
+    }).join('');
+
+    var notesHTML = notes
+      ? '<div><div class="t-sec-hdr">Notes &amp; Special Instructions</div>'
+        + '<div style="font-family:DM Sans,sans-serif;font-size:12px;color:#334155;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:10px 12px;">' + notes + '</div></div>'
+      : '';
+
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+      + '<title>Job Traveler ' + jNum + '<\/title>'
+      + '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">'
+      + '<style>'
+      + '@page{size:letter portrait;margin:0.45in}'
+      + '*{box-sizing:border-box;margin:0;padding:0}'
+      + 'body{font-family:"DM Sans",sans-serif;background:#fff;color:#0f172a;font-size:12px}'
+      + '.t-header{background:#0f172a;padding:16px 24px;display:flex;justify-content:space-between;align-items:flex-start}'
+      + '.t-company{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;letter-spacing:4px;color:#fff;text-transform:uppercase}'
+      + '.t-tagline{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:2px;color:#64748b;margin-top:2px;text-transform:uppercase}'
+      + '.t-doctype{text-align:right}'
+      + '.t-doctype-label{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:2px;color:#64748b;text-transform:uppercase}'
+      + '.t-doctype-num{font-family:"DM Mono",monospace;font-size:16px;font-weight:500;color:#f59e0b;margin-top:2px}'
+      + '.t-date{font-family:"DM Mono",monospace;font-size:9px;color:#64748b;margin-top:2px}'
+      + '.t-stripe{background:#cc1a1a;height:3px}'
+      + '.t-amber-stripe{background:#f59e0b;height:3px}'
+      + '.t-body{padding:18px 24px;display:grid;gap:14px}'
+      + '.t-info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding-bottom:14px;border-bottom:2px solid #0f172a}'
+      + '.t-info-label{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:3px}'
+      + '.t-info-val{font-family:"Barlow Condensed",sans-serif;font-size:18px;font-weight:600;letter-spacing:1px;color:#0f172a}'
+      + '.t-info-val.small{font-size:13px;font-family:"DM Mono",monospace;font-weight:500}'
+      + '.t-sec-hdr{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:2.5px;text-transform:uppercase;color:#fff;background:#0f172a;padding:4px 10px;margin-bottom:8px;display:inline-block}'
+      + '.t-two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}'
+      + '.t-table{width:100%;border-collapse:collapse}'
+      + '.t-table th{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:#334155;padding:5px 8px;text-align:left}'
+      + '.t-table td{font-family:"DM Mono",monospace;font-size:11px;padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;vertical-align:top}'
+      + '.t-table tr:last-child td{border-bottom:none}'
+      + '.t-table tr:nth-child(even) td{background:#f8fafc}'
+      + '.bold{font-weight:500;color:#0f172a}'
+      + '.green{color:#059669;font-weight:500}'
+      + '.red{color:#dc2626;font-weight:500}'
+      + '.amber{color:#d97706;font-weight:500}'
+      + '.t-canvas-box{border:1px solid #e2e8f0;border-radius:4px;padding:8px;text-align:center;background:#f8fafc}'
+      + '.t-canvas-box img{max-width:100%;width:100%;border-radius:3px;border:1px solid #e2e8f0;display:block}'
+      + '.t-canvas-label{font-family:"DM Mono",monospace;font-size:8px;color:#94a3b8;margin-top:5px;letter-spacing:0.5px}'
+      + '.t-total-box{background:#0f172a;border-radius:4px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}'
+      + '.t-total-label{font-family:"Barlow Condensed",sans-serif;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#94a3b8}'
+      + '.t-total-amount{font-family:"DM Mono",monospace;font-size:24px;font-weight:500;color:#10b981}'
+      + '.t-total-sub{font-family:"DM Mono",monospace;font-size:9px;color:#64748b;margin-top:1px;text-align:right}'
+      + '.t-signoff{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-top:4px;padding-top:14px;border-top:2px solid #0f172a}'
+      + '.t-sig{text-align:center}'
+      + '.t-sig-line{border-bottom:1px solid #334155;height:28px;margin-bottom:4px}'
+      + '.t-sig-label{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#64748b}'
+      + '.t-checks{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}'
+      + '.t-check{display:flex;align-items:center;gap:6px;font-family:"DM Mono",monospace;font-size:10px;color:#334155}'
+      + '.t-check-box{width:14px;height:14px;border:1.5px solid #334155;border-radius:2px;flex-shrink:0}'
+      + '.t-footer{background:#f1f5f9;border-top:1px solid #e2e8f0;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;margin-top:8px}'
+      + '.t-footer-text{font-family:"DM Mono",monospace;font-size:8px;color:#94a3b8;letter-spacing:1px}'
+      + '.no-print{text-align:center;padding:14px;background:#f1f5f9;border-top:1px solid #e2e8f0}'
+      + '@media print{'
+      +   '.no-print{display:none!important}'
+      +   'body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;background:#fff!important}'
+      +   '*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      +   'img{max-width:100%!important;display:block!important}'
+      +   '.t-header,.t-total-box{-webkit-print-color-adjust:exact!important}'
+      + '}'
+      + '<\/style><\/head><body>'
+      + '<div class="t-header">'
+      +   '<div><div class="t-company">Polytech Solutions<\/div><div class="t-tagline">Industrial Gaskets &amp; Sealing Materials<\/div><\/div>'
+      +   '<div class="t-doctype"><div class="t-doctype-label">Job Traveler<\/div><div class="t-doctype-num">' + jNum + '<\/div><div class="t-date">' + dateStr + '<\/div><\/div>'
+      + '<\/div>'
+      + '<div class="t-stripe"><\/div><div class="t-amber-stripe"><\/div>'
+      + '<div class="t-body">'
+      + '<div class="t-info-grid">'
+      +   '<div><div class="t-info-label">Customer<\/div><div class="t-info-val">' + customer + '<\/div><\/div>'
+      +   '<div><div class="t-info-label">Part Number<\/div><div class="t-info-val">' + partNum + '<\/div><\/div>'
+      +   '<div><div class="t-info-label">Lead Time<\/div><div class="t-info-val small">' + leadTime + '<\/div><div class="t-info-label" style="margin-top:6px">Quote Ref<\/div><div class="t-info-val small">' + (window._qNum || '—') + '<\/div><\/div>'
+      + '<\/div>'
+      + '<div class="t-two-col">'
+      +   '<div><div class="t-sec-hdr">Gasket &amp; Material Specifications<\/div>'
+      +     '<table class="t-table"><tbody>'
+      +       '<tr><td>Material<\/td><td class="bold">' + d.mat.name + '<\/td><\/tr>'
+      +       '<tr><td>Thickness<\/td><td class="bold">' + (d.mat.thick || '—') + '<\/td><\/tr>'
+      +       '<tr><td>Sheet Size<\/td><td class="bold">' + d.mat.w + '" &times; ' + d.mat.h + '"<\/td><\/tr>'
+      +       '<tr><td>Sheet Cost<\/td><td class="bold">$' + d.mat.cost.toFixed(2) + '<\/td><\/tr>'
+      +       '<tr><td>Outside Diameter (OD)<\/td><td class="bold">' + d.od + '"<\/td><\/tr>'
+      +       '<tr><td>Inside Diameter (ID)<\/td><td class="bold">' + (d.id_ > 0 ? d.id_ + '"' : 'Solid disc') + '<\/td><\/tr>'
+      +       '<tr><td>Cutting Kerf<\/td><td class="bold">' + kerf + '"<\/td><\/tr>'
+      +     '<\/tbody><\/table><\/div>'
+      +   '<div><div class="t-sec-hdr">Cut Layout Preview<\/div>'
+      +     '<div class="t-canvas-box">'
+      +       '<img src="' + canvasImg + '" alt="Cut layout preview">'
+      +       '<div class="t-canvas-label">' + (activeLayout === 'grid' ? 'Square grid' : 'Hexagonal offset') + ' &middot; ' + d.mat.w + '" &times; ' + d.mat.h + '" &middot; OD ' + d.od + '"<\/div>'
+      +     '<\/div><\/div>'
+      + '<\/div>'
+      + '<div><div class="t-sec-hdr">Yield Analysis<\/div>'
+      +   '<table class="t-table"><thead><tr>'
+      +     '<th>Pattern<\/th><th>Gaskets\/Sheet<\/th><th>Yield<\/th><th>Sheets for Qty<\/th><th>Extra<\/th><th>Area Used<\/th>'
+      +   '<\/tr><\/thead><tbody>'
+      +   '<tr style="background:#f0fdf4">'
+      +     '<td class="bold">&#10003; ' + (activeLayout === 'grid' ? 'Square grid' : 'Hex offset') + ' (active)<\/td>'
+      +     '<td class="green">' + d.perSheet + '<\/td>'
+      +     '<td class="green">' + d.yieldPct.toFixed(1) + '%<\/td>'
+      +     '<td class="bold">' + d.sheetsNeeded + '<\/td>'
+      +     '<td>' + d.extra + '<\/td>'
+      +     '<td>' + (gasketArea * d.perSheet).toFixed(2) + ' of ' + sheetArea.toFixed(0) + ' in&sup2;<\/td>'
+      +   '<\/tr>'
+      +   '<tr>'
+      +     '<td class="amber">' + altName + ' (alt)<\/td>'
+      +     '<td>' + altCount + '<\/td>'
+      +     '<td>' + altYieldPct + '%<\/td>'
+      +     '<td>' + altSheets + '<\/td>'
+      +     '<td>' + altExtra + '<\/td>'
+      +     '<td>' + (gasketArea * altCount).toFixed(2) + ' of ' + sheetArea.toFixed(0) + ' in&sup2;<\/td>'
+      +   '<\/tr><\/tbody><\/table><\/div>'
+      + '<div><div class="t-sec-hdr">Cost Breakdown — CONFIDENTIAL<\/div>'
+      +   '<table class="t-table"><tbody>'
+      +     '<tr><td>Quantity<\/td><td class="bold">' + d.qty.toLocaleString() + ' pcs<\/td><\/tr>'
+      +     '<tr><td>Gaskets per sheet<\/td><td class="bold">' + d.perSheet + '<\/td><\/tr>'
+      +     '<tr><td>Prop. material cost<\/td><td class="bold">$' + d.propMatCost.toFixed(4) + ' (' + d.qty + ' &divide; ' + d.perSheet + ' &times; $' + d.mat.cost.toFixed(2) + ')<\/td><\/tr>'
+      +     '<tr><td>Labour<\/td><td class="bold">$' + labRate.toFixed(2) + '/hr &middot; ' + cutMin.toFixed(1) + ' min/pc = $' + d.labTotal.toFixed(2) + '<\/td><\/tr>'
+      +     '<tr style="background:#f0fdf4"><td colspan="2" style="font-weight:600;color:#0f172a;padding-top:8px">STANDARD PRICING<\/td><\/tr>'
+      +     '<tr><td>Subtotal<\/td><td class="bold">$' + d.subtotal_std.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr><td>Margin (' + margPct + '%)<\/td><td class="amber">$' + d.margAmt_std.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr><td>Total<\/td><td class="green">$' + d.total_std.toFixed(2) + '<\/td><\/tr>'
+      +     '<tr><td>Per gasket<\/td><td class="green">$' + d.perGasket_std.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr style="background:#fffbeb"><td colspan="2" style="font-weight:600;color:#d97706;padding-top:8px">COMPETITIVE — 45% PLUG-RETAIN CREDIT<\/td><\/tr>'
+      +     '<tr><td>Plug credit<\/td><td style="color:#d97706">' + plugCreditLine + '<\/td><\/tr>'
+      +     '<tr><td>Subtotal<\/td><td class="bold">$' + d.subtotal_comp.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr><td>Margin (' + margPct + '%)<\/td><td class="amber">$' + d.margAmt_comp.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr><td>Total<\/td><td class="green">$' + d.total_comp.toFixed(2) + '<\/td><\/tr>'
+      +     '<tr><td>Per gasket<\/td><td class="green">$' + d.perGasket_comp.toFixed(4) + '<\/td><\/tr>'
+      +     '<tr style="background:#0f172a"><td style="color:#94a3b8;font-weight:600">QUOTED TIER<\/td><td style="color:#10b981;font-weight:600">' + quoteLabel + ' — $' + quoteTotal.toFixed(2) + ' ($' + quotePer.toFixed(4) + '/pc)<\/td><\/tr>'
+      +   '<\/tbody><\/table><\/div>'
+      + '<div><div class="t-sec-hdr">Production Checklist<\/div><div class="t-checks">' + checksHTML + '<\/div><\/div>'
+      + notesHTML
+      + '<div class="t-total-box">'
+      +   '<div><div class="t-total-label">Quote Total — ' + quoteLabel + '<\/div>'
+      +     '<div style="font-family:DM Mono,monospace;font-size:9px;color:#94a3b8;margin-top:2px">' + d.qty.toLocaleString() + ' pcs &middot; $' + quotePer.toFixed(4) + '/pc &middot; ' + margPct + '% margin<\/div><\/div>'
+      +   '<div><div class="t-total-amount">$' + quoteTotal.toFixed(2) + '<\/div><div class="t-total-sub">USD<\/div><\/div>'
+      + '<\/div>'
+      + '<div class="t-signoff">'
+      +   '<div class="t-sig"><div class="t-sig-line"><\/div><div class="t-sig-label">Prepared By<\/div><\/div>'
+      +   '<div class="t-sig"><div class="t-sig-line"><\/div><div class="t-sig-label">Reviewed By<\/div><\/div>'
+      +   '<div class="t-sig"><div class="t-sig-line"><\/div><div class="t-sig-label">Production Lead<\/div><\/div>'
+      +   '<div class="t-sig"><div class="t-sig-line"><\/div><div class="t-sig-label">QC Sign-Off<\/div><\/div>'
+      + '<\/div>'
+      + '<\/div>'
+      + '<div class="t-footer">'
+      +   '<div class="t-footer-text">Job Traveler ' + jNum + ' &middot; ' + dateStr + ' &middot; CONFIDENTIAL<\/div>'
+      +   '<div class="t-footer-text">Polytech Solutions &middot; polytx.com<\/div>'
+      + '<\/div>'
+      + '<div class="no-print">'
+      +   '<button onclick="setTimeout(function(){window.print();},250)" style="font-family:Barlow Condensed,sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:#0f172a;color:#fff;border:none;padding:10px 28px;border-radius:4px;cursor:pointer;margin-right:8px">Print / Save PDF<\/button>'
+      +   '<button onclick="window.close()" style="font-family:Barlow Condensed,sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:transparent;color:#64748b;border:1px solid #cbd5e1;padding:10px 20px;border-radius:4px;cursor:pointer">Close<\/button>'
+      + '<\/div>'
+      + '<\/body><\/html>';
+
+    // Open a blank window then inject HTML via document.open/write/close in one synchronous
+    // call — this avoids blob URL revocation issues that cause blank prints.
+    var win = window.open('about:blank', '_blank');
+    if (!win) {
+      alert('Pop-up was blocked. Please allow pop-ups for this page and try again.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+
+
+  function printQuote() {
+    var quoteDoc = document.querySelector('#quoteArea .quote-doc');
+    if (!quoteDoc) {
+      alert('Please generate a quote first.');
+      return;
+    }
+
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+      + '<title>Quote ' + (window._qNum || '') + '<\/title>'
+      + '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">'
+      + '<style>'
+      + '@page{size:letter portrait;margin:0.4in}'
+      + '*{box-sizing:border-box;margin:0;padding:0}'
+      + 'body{font-family:"DM Sans",sans-serif;background:#fff;color:#1a1a2e;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      + '.quote-doc{max-width:100%;background:#fff;color:#1a1a2e;font-family:"DM Sans",sans-serif}'
+      + '.qdoc-header{background:#0f172a;padding:22px 32px;display:flex;justify-content:space-between;align-items:flex-start;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      + '.qdoc-company{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;letter-spacing:4px;color:#fff;text-transform:uppercase}'
+      + '.qdoc-tagline{font-family:"DM Mono",monospace;font-size:10px;letter-spacing:2px;color:#64748b;margin-top:3px;text-transform:uppercase}'
+      + '.qdoc-meta{text-align:right}'
+      + '.qdoc-quote-label{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:2px;color:#64748b;text-transform:uppercase}'
+      + '.qdoc-quote-num{font-family:"DM Mono",monospace;font-size:18px;font-weight:500;color:#e03030;margin-top:2px}'
+      + '.qdoc-date{font-family:"DM Mono",monospace;font-size:10px;color:#64748b;margin-top:3px}'
+      + '.qdoc-stripe{background:#cc1a1a;height:4px;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      + '.qdoc-body{padding:24px 32px;display:grid;gap:20px}'
+      + '.qdoc-to-block{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-bottom:18px;border-bottom:1px solid #e2e8f0}'
+      + '.qdoc-to-label{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:5px}'
+      + '.qdoc-to-name{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:600;letter-spacing:1px;color:#0f172a}'
+      + '.qdoc-to-val{font-family:"DM Mono",monospace;font-size:13px;color:#334155;margin-top:3px}'
+      + '.qdoc-sec-header{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;border-bottom:1px solid #e2e8f0;padding-bottom:5px;margin-bottom:10px}'
+      + '.pricing-table{width:100%;border-collapse:collapse}'
+      + '.pricing-table th{background:#0f172a;color:#94a3b8;font-family:"DM Mono",monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:8px 12px;text-align:left;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      + '.pricing-table td{font-family:"DM Mono",monospace;font-size:12px;padding:9px 12px;border-bottom:1px solid #f1f5f9;color:#334155}'
+      + '.pricing-table tr:last-child td{border-bottom:none}'
+      + '.price-cell{font-size:14px;font-weight:500;color:#0f172a}'
+      + '.row-main td{background:#fef9f9}'
+      + '.row-alt td{background:#f8fafc}'
+      + '.qdoc-total-box{background:#0f172a;border-radius:6px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}'
+      + '.total-label{font-family:"Barlow Condensed",sans-serif;font-size:15px;letter-spacing:3px;text-transform:uppercase;color:#94a3b8}'
+      + '.total-amount{font-family:"DM Mono",monospace;font-size:30px;font-weight:500;color:#10b981}'
+      + '.total-per{font-family:"DM Mono",monospace;font-size:10px;color:#64748b;margin-top:2px;text-align:right}'
+      + '.qdoc-notes-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px}'
+      + '.qdoc-notes-label{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:5px}'
+      + '.qdoc-notes-text{font-family:"DM Sans",sans-serif;font-size:13px;color:#334155;line-height:1.6}'
+      + '.qdoc-footer{background:#f8fafc;border-top:1px solid #e2e8f0;padding:14px 32px;display:flex;justify-content:space-between;align-items:center}'
+      + '.qdoc-footer-text{font-family:"DM Mono",monospace;font-size:9px;color:#94a3b8;letter-spacing:1px}'
+      + '.qdoc-sig-block{display:flex;gap:28px}'
+      + '.sig-item{text-align:center}'
+      + '.sig-line{width:110px;border-bottom:1px solid #94a3b8;height:22px;margin-bottom:3px}'
+      + '.sig-label{font-family:"DM Mono",monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#94a3b8}'
+      + '.no-print{text-align:center;padding:14px;background:#f1f5f9;border-top:1px solid #e2e8f0}'
+      + '@media print{.no-print{display:none!important}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}'
+      + '<\/style><\/head><body>'
+      + '<div class="quote-doc">' + quoteDoc.innerHTML + '<\/div>'
+      + '<div class="no-print">'
+      +   '<button onclick="setTimeout(function(){window.print();},250)" style="font-family:Barlow Condensed,sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:#0f172a;color:#fff;border:none;padding:10px 28px;border-radius:4px;cursor:pointer;margin-right:8px">Print / Save PDF<\/button>'
+      +   '<button onclick="window.close()" style="font-family:Barlow Condensed,sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:transparent;color:#64748b;border:1px solid #cbd5e1;padding:10px 20px;border-radius:4px;cursor:pointer">Close<\/button>'
+      + '<\/div>'
+      + '<\/body><\/html>';
+
+    var win = window.open('about:blank', '_blank');
+    if (!win) {
+      alert('Pop-up was blocked. Please allow pop-ups for this page and try again.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+
+  onMatChange();
+</script>
+
+</body>
+</html>
